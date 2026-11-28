@@ -1,9 +1,24 @@
 import unittest
 
-from app.operational_alerts import build_operational_alerts, filter_alerts, sort_alerts, summarize_alerts
+from app.operational_alerts import (
+    build_operational_alerts,
+    filter_alerts,
+    sort_alerts,
+    summarize_alerts,
+    validate_alert_level,
+)
 
 
 class OperationalAlertsTests(unittest.TestCase):
+    def test_validate_alert_level_accepts_supported_levels(self):
+        self.assertEqual(validate_alert_level("critical"), "critical")
+        self.assertEqual(validate_alert_level(" WARNING "), "warning")
+        self.assertIsNone(validate_alert_level(None))
+
+    def test_validate_alert_level_rejects_unknown_values(self):
+        with self.assertRaises(ValueError):
+            validate_alert_level("info")
+
     def test_filter_alerts_supports_level_and_limit(self):
         alerts = [
             {"level": "warning", "metric": "one"},

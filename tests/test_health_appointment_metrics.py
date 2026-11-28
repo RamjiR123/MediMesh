@@ -88,7 +88,47 @@ class HealthAppointmentMetricsTests(unittest.TestCase):
         result = operational_alerts(db=self.session)
         self.assertEqual(result["status"], "healthy")
         self.assertEqual(result["alerts"], [])
-        self.assertEqual(result["summary"], {"total": 0, "warning": 0, "critical": 0})
+        self.assertEqual(result["summary"], {
+            "total": 0,
+            "warning": 0,
+            "critical": 0,
+            "returned": 0,
+            "requested_level": None,
+        })
+
+    def test_operational_alerts_reject_negative_limit(self):
+        from fastapi import HTTPException
+        with self.assertRaises(HTTPException) as context:
+            operational_alerts(limit=-1, db=self.session)
+        self.assertEqual(context.exception.status_code, 422)
+
+    def test_operational_alerts_reject_unknown_level(self):
+        from fastapi import HTTPException
+        with self.assertRaises(HTTPException) as context:
+            operational_alerts(level="info", db=self.session)
+        self.assertEqual(context.exception.status_code, 422)
+
+    def test_operational_alerts_normalize_warning_level(self):
+        self.session.add(models.Bed(department="ICU", bed_number="B-2", is_occupied=True))
+        self.session.commit()
+        result = operational_alerts(level=" WARNING ", db=self.session)
+        self.assertEqual(result["summary"]["requested_level"], "warning")
+
+    def test_operational_alerts_summary_counts_critical_and_warning(self):
+        self.session.add_all([
+            models.Bed(department="ICU", bed_number="C-1", is_occupied=True),
+        ])
+        self.session.commit()
+        result = operational_alerts(db=self.session)
+        self.assertGreaterEqual(result["summary"]["critical"], 1)
+
+    def test_operational_alerts_summary_counts_returned_alerts(self):
+        self.add_appointments([
+            (f"appointment-{index}", "scheduled", 12) for index in range(30)
+        ])
+        result = operational_alerts(limit=1, db=self.session)
+        self.assertEqual(result["summary"]["returned"], 1)
+        self.assertEqual(result["summary"]["total"], 1)
 
     def test_operational_alerts_support_level_filter_and_limit(self):
         self.add_appointments([

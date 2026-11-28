@@ -4,6 +4,7 @@ RECENT_PATIENT_VOLUME_ALERT_THRESHOLD = 50
 RECENT_PATIENT_VOLUME_CRITICAL_THRESHOLD = 100
 UPCOMING_APPOINTMENT_ALERT_THRESHOLD = 30
 UPCOMING_APPOINTMENT_CRITICAL_THRESHOLD = 60
+ALERT_LEVELS = ("critical", "warning")
 
 
 def _safe_float(value, default=0):
@@ -27,6 +28,15 @@ def normalize_alert_metrics(metrics: dict) -> dict:
     }.items():
         value = metrics.get(key, default)
         normalized[key] = _safe_float(value, default) if isinstance(default, float) else int(_safe_float(value, default))
+    return normalized
+
+
+def validate_alert_level(level: str) -> str:
+    if level is None:
+        return None
+    normalized = level.strip().lower()
+    if normalized not in ALERT_LEVELS:
+        raise ValueError("level must be critical or warning")
     return normalized
 
 

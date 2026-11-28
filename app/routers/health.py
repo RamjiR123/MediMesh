@@ -6,7 +6,12 @@ import psycopg2
 import os
 from app.database import get_db
 from app import models
-from app.operational_alerts import build_operational_alerts, filter_alerts, summarize_alerts
+from app.operational_alerts import (
+    build_operational_alerts,
+    filter_alerts,
+    summarize_alerts,
+    validate_alert_level,
+)
 
 router = APIRouter(prefix="/health", tags=["Health Checks"])
 REQUIRED_TABLES = ("patients", "doctors", "beds", "appointments", "staff")
@@ -273,15 +278,21 @@ def operational_alerts(
 ):
     if limit is not None and limit < 0:
         raise HTTPException(status_code=422, detail="limit must be non-negative")
+    try:
+        level = validate_alert_level(level)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
     metrics = system_metrics(db)
     if metrics["status"] != "healthy":
         return {"status": "unavailable", "alerts": [], "summary": summarize_alerts([])}
 
     alerts = filter_alerts(metrics["alerts"], level=level, limit=limit)
+    summary = summarize_alerts(alerts)
+    summary.update({"returned": len(alerts), "requested_level": level})
     return {
         "status": "healthy",
         "alerts": alerts,
-        "summary": summarize_alerts(alerts),
+        "summary": summary,
         "timestamp": datetime.utcnow(),
     }
 

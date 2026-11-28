@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import case, func, inspect, text
 from datetime import datetime, timedelta
@@ -6,7 +6,7 @@ import psycopg2
 import os
 from app.database import get_db
 from app import models
-from app.operational_alerts import build_operational_alerts
+from app.operational_alerts import build_operational_alerts, filter_alerts, summarize_alerts
 
 router = APIRouter(prefix="/health", tags=["Health Checks"])
 REQUIRED_TABLES = ("patients", "doctors", "beds", "appointments", "staff")
@@ -264,6 +264,27 @@ def system_metrics(db: Session = Depends(get_db)):
             "error": str(e),
             "timestamp": datetime.utcnow()
         }
+
+@router.get("/alerts")
+def operational_alerts(
+    level: str = None,
+    limit: int = None,
+    db: Session = Depends(get_db),
+):
+    if limit is not None and limit < 0:
+        raise HTTPException(status_code=422, detail="limit must be non-negative")
+    metrics = system_metrics(db)
+    if metrics["status"] != "healthy":
+        return {"status": "unavailable", "alerts": [], "summary": summarize_alerts([])}
+
+    alerts = filter_alerts(metrics["alerts"], level=level, limit=limit)
+    return {
+        "status": "healthy",
+        "alerts": alerts,
+        "summary": summarize_alerts(alerts),
+        "timestamp": datetime.utcnow(),
+    }
+
 
 @router.get("/readiness")
 def readiness_check(db: Session = Depends(get_db)):

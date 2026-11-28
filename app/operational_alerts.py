@@ -40,6 +40,16 @@ def summarize_alerts(alerts: list[dict]) -> dict:
     return summary
 
 
+def filter_alerts(alerts: list[dict], level: str = None, limit: int = None) -> list[dict]:
+    filtered = [
+        alert for alert in sort_alerts(alerts)
+        if level is None or alert.get("level") == level
+    ]
+    if limit is not None:
+        filtered = filtered[:max(0, limit)]
+    return filtered
+
+
 def sort_alerts(alerts: list[dict]) -> list[dict]:
     severity_order = {"critical": 0, "warning": 1}
     return sorted(

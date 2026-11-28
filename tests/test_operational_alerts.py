@@ -1,9 +1,27 @@
 import unittest
 
-from app.operational_alerts import build_operational_alerts, sort_alerts, summarize_alerts
+from app.operational_alerts import build_operational_alerts, filter_alerts, sort_alerts, summarize_alerts
 
 
 class OperationalAlertsTests(unittest.TestCase):
+    def test_filter_alerts_supports_level_and_limit(self):
+        alerts = [
+            {"level": "warning", "metric": "one"},
+            {"level": "critical", "metric": "two"},
+            {"level": "warning", "metric": "three"},
+        ]
+        self.assertEqual(filter_alerts(alerts, level="warning"), [alerts[0], alerts[2]])
+        self.assertEqual(filter_alerts(alerts, limit=1), [alerts[1]])
+
+    def test_filter_alerts_normalizes_zero_and_negative_limits(self):
+        alerts = [{"level": "critical", "metric": "one"}]
+        self.assertEqual(filter_alerts(alerts, limit=0), [])
+        self.assertEqual(filter_alerts(alerts, limit=-1), [])
+
+    def test_filter_alerts_unknown_level_returns_empty_list(self):
+        alerts = [{"level": "warning", "metric": "one"}]
+        self.assertEqual(filter_alerts(alerts, level="unknown"), [])
+
     def test_alert_payload_includes_threshold_and_unit(self):
         alerts = build_operational_alerts({
             "bed_occupancy_rate": 90,

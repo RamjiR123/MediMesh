@@ -5,7 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app import models
-from app.routers.health import database_health_check, readiness_check, system_metrics
+from app.routers.health import database_health_check, operational_alerts, readiness_check, system_metrics
 
 
 class HealthAppointmentMetricsTests(unittest.TestCase):
@@ -83,6 +83,24 @@ class HealthAppointmentMetricsTests(unittest.TestCase):
                      if alert["metric"] == "upcoming_appointments_24h")
         self.assertEqual(result["metrics"]["upcoming_appointments_24h"], 30)
         self.assertEqual(alert["level"], "warning")
+
+    def test_operational_alerts_empty_database(self):
+        result = operational_alerts(db=self.session)
+        self.assertEqual(result["status"], "healthy")
+        self.assertEqual(result["alerts"], [])
+        self.assertEqual(result["summary"], {"total": 0, "warning": 0, "critical": 0})
+
+    def test_operational_alerts_support_level_filter_and_limit(self):
+        self.add_appointments([
+            (f"appointment-{index}", "scheduled", 12) for index in range(30)
+        ])
+        self.session.add(models.Bed(department="ICU", bed_number="B-1", is_occupied=True))
+        self.session.commit()
+
+        result = operational_alerts(level="critical", limit=1, db=self.session)
+        self.assertEqual(len(result["alerts"]), 1)
+        self.assertEqual(result["alerts"][0]["level"], "critical")
+        self.assertEqual(result["summary"]["critical"], 1)
 
     def test_empty_database_returns_zero_upcoming_appointments(self):
         result = system_metrics(self.session)

@@ -4,6 +4,36 @@ from app.operational_alerts import build_operational_alerts, sort_alerts, summar
 
 
 class OperationalAlertsTests(unittest.TestCase):
+    def test_alert_payload_includes_threshold_and_unit(self):
+        alerts = build_operational_alerts({
+            "bed_occupancy_rate": 90,
+            "total_doctors": 10,
+            "doctor_availability_rate": 10,
+            "recent_patients_24h": 50,
+            "upcoming_appointments_24h": 30,
+        })
+        metadata = {alert["metric"]: (alert["threshold"], alert["unit"]) for alert in alerts}
+        self.assertEqual(metadata, {
+            "bed_occupancy_rate": (90.0, "percent"),
+            "doctor_availability_rate": (10.0, "percent"),
+            "recent_patients_24h": (50, "arrivals"),
+            "upcoming_appointments_24h": (30, "appointments"),
+        })
+
+    def test_critical_patient_and_appointment_alerts_keep_threshold_metadata(self):
+        alerts = build_operational_alerts({
+            "recent_patients_24h": 100,
+            "upcoming_appointments_24h": 60,
+        })
+        for alert in alerts:
+            self.assertIn("threshold", alert)
+            self.assertIn("unit", alert)
+        self.assertTrue(all(alert["level"] == "critical" for alert in alerts))
+        self.assertEqual(alerts[0]["threshold"], 50 if alerts[0]["metric"] == "recent_patients_24h" else 30)
+        self.assertEqual(alerts[1]["threshold"], 30 if alerts[1]["metric"] == "upcoming_appointments_24h" else 50)
+        self.assertEqual(alerts[0]["unit"], "arrivals" if alerts[0]["metric"] == "recent_patients_24h" else "appointments")
+        self.assertEqual(alerts[1]["unit"], "appointments" if alerts[1]["metric"] == "upcoming_appointments_24h" else "arrivals")
+
     def test_sort_alerts_prioritizes_critical_before_warning(self):
         alerts = [
             {"level": "warning", "metric": "recent_patients_24h"},

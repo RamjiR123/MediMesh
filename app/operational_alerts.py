@@ -60,6 +60,8 @@ def build_operational_alerts(metrics: dict) -> list[dict]:
             "level": "critical",
             "metric": "bed_occupancy_rate",
             "value": occupancy,
+            "threshold": BED_OCCUPANCY_ALERT_THRESHOLD,
+            "unit": "percent",
             "message": f"Bed occupancy is {occupancy:.1f}%, at or above the 90% threshold.",
         })
 
@@ -70,6 +72,8 @@ def build_operational_alerts(metrics: dict) -> list[dict]:
             "level": "warning",
             "metric": "doctor_availability_rate",
             "value": availability,
+            "threshold": DOCTOR_AVAILABILITY_ALERT_THRESHOLD,
+            "unit": "percent",
             "message": f"Doctor availability is {availability:.1f}%, at or below the 10% threshold.",
         })
 
@@ -80,6 +84,8 @@ def build_operational_alerts(metrics: dict) -> list[dict]:
             "level": level,
             "metric": "recent_patients_24h",
             "value": recent_patients,
+            "threshold": RECENT_PATIENT_VOLUME_ALERT_THRESHOLD,
+            "unit": "arrivals",
             "message": f"Patient volume is {recent_patients} arrivals in the last 24 hours.",
         })
 
@@ -90,6 +96,8 @@ def build_operational_alerts(metrics: dict) -> list[dict]:
             "level": level,
             "metric": "upcoming_appointments_24h",
             "value": upcoming_appointments,
+            "threshold": UPCOMING_APPOINTMENT_ALERT_THRESHOLD,
+            "unit": "appointments",
             "message": f"{upcoming_appointments} appointments are scheduled in the next 24 hours.",
         })
     return sort_alerts(alerts)

@@ -103,14 +103,39 @@ class OperationalAlertsTests(unittest.TestCase):
 
     def test_summarize_alerts_counts_all_severity_levels(self):
         alerts = [
-            {"level": "critical"},
-            {"level": "warning"},
-            {"level": "warning"},
+            {"level": "critical", "metric": "bed_occupancy_rate"},
+            {"level": "warning", "metric": "recent_patients_24h"},
+            {"level": "warning", "metric": "recent_patients_24h"},
         ]
         self.assertEqual(summarize_alerts(alerts), {
             "total": 3,
             "warning": 2,
             "critical": 1,
+            "highest_severity": "critical",
+            "by_metric": {"bed_occupancy_rate": 1, "recent_patients_24h": 2},
+        })
+
+    def test_summarize_alerts_with_unknown_levels_has_no_highest(self):
+        summary = summarize_alerts([{"level": "info", "metric": "service_status"}])
+        self.assertEqual(summary["highest_severity"], None)
+        self.assertEqual(summary["by_metric"], {"service_status": 1})
+
+    def test_summary_prioritizes_critical_and_ignores_missing_metric(self):
+        summary = summarize_alerts([
+            {"level": "warning", "metric": "bed_occupancy_rate"},
+            {"level": "critical", "metric": "bed_occupancy_rate"},
+            {"level": "warning"},
+        ])
+        self.assertEqual(summary["highest_severity"], "critical")
+        self.assertEqual(summary["by_metric"], {"bed_occupancy_rate": 2})
+
+    def test_summarize_alerts_empty_input(self):
+        self.assertEqual(summarize_alerts([]), {
+            "total": 0,
+            "warning": 0,
+            "critical": 0,
+            "highest_severity": None,
+            "by_metric": {},
         })
 
     def test_build_operational_alerts_returns_sorted_output(self):

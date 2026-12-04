@@ -92,6 +92,8 @@ class HealthAppointmentMetricsTests(unittest.TestCase):
             "total": 0,
             "warning": 0,
             "critical": 0,
+            "highest_severity": None,
+            "by_metric": {},
             "returned": 0,
             "requested_level": None,
         })

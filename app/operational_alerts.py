@@ -41,12 +41,23 @@ def validate_alert_level(level: str) -> str:
 
 
 def summarize_alerts(alerts: list[dict]) -> dict:
-    summary = {"total": 0, "warning": 0, "critical": 0}
+    summary = {
+        "total": 0,
+        "warning": 0,
+        "critical": 0,
+        "highest_severity": None,
+        "by_metric": {},
+    }
     for alert in alerts:
         summary["total"] += 1
         level = alert.get("level", "warning")
         if level in summary:
             summary[level] += 1
+            if level == "critical" or summary["highest_severity"] is None:
+                summary["highest_severity"] = level
+        metric = alert.get("metric")
+        if metric:
+            summary["by_metric"][metric] = summary["by_metric"].get(metric, 0) + 1
     return summary
 
 
